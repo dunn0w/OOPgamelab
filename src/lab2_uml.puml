@@ -1,0 +1,264 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide circle
+
+' ===================== ЛАБА 2: СПОСОБНОСТИ =====================
+abstract class Ability {
+    <<interface>>
+    + {abstract} use(Robot&, fieldIO&, vector<pair<int,int>>, pair<int,int>, vector<Robot*>) : pair<int,int>
+    + {abstract} getEnergyCost() const : int
+    + {abstract} getName() const : string
+    + {abstract} upgrade() : void
+    + {abstract} needsTarget() const : bool
+}
+
+class Heal {
+    - healAmount : int
+    - energyCost : int
+    + use(...) : pair<int,int>
+    + upgrade() : void
+}
+class Teleport {
+    - radius : int
+    - energyCost : int
+    + use(...) : pair<int,int>
+    + upgrade() : void
+}
+class RoundPush {
+    - radius : int
+    - damage : int
+    - energyCost : int
+    + use(...) : pair<int,int>
+    + upgrade() : void
+}
+class Shoot {
+    - radius : int
+    - damage : int
+    - energyCost : int
+    + use(...) : pair<int,int>
+    + upgrade() : void
+}
+
+Ability <|-- Heal
+Ability <|-- Teleport
+Ability <|-- RoundPush
+Ability <|-- Shoot
+
+' ===================== ЛАБА 2: СТАТУСЫ =====================
+abstract class Status {
+    <<interface>>
+    + {abstract} onTurnStart(Robot&) : void
+    + {abstract} onTurnEnd(Robot&) : void
+    + {abstract} absorb(Status&) : void
+    + {abstract} absorbDamage(int) : int
+    + {abstract} isExpired() const : bool
+    + {abstract} getName() const : string
+}
+
+class Slow {
+    - turnsLeft : int
+}
+class Overload {
+}
+class Burn {
+    - damage : int
+    - turnsLeft : int
+}
+class Shield {
+    - absorb : int
+}
+class ItemPickup {
+    - granted : bool
+}
+
+Status <|-- Slow
+Status <|-- Overload
+Status <|-- Burn
+Status <|-- Shield
+Status <|-- ItemPickup
+
+' ===================== ЛАБА 2: ПРЕДМЕТЫ =====================
+abstract class Item {
+    <<interface>>
+    + {abstract} use(Player&) : void
+    + {abstract} getName() const : string
+}
+
+class HealItem {
+    - amount : int
+}
+class EnergyItem {
+    - amount : int
+}
+class AttackItem {
+    - value : int
+    - turns : int
+}
+
+Item <|-- HealItem
+Item <|-- EnergyItem
+Item <|-- AttackItem
+
+' ===================== ЛАБА 1 (связанные с лаб.2) =====================
+class Robot {
+    - health : int
+    - maxHealth : int
+    - attack : int
+    - energy : int
+    - maxEnergy : int
+    - position : pair<int,int>
+    - exp : int
+    - expToLvlUp : int
+    - abilities : vector<unique_ptr<Ability>>
+    - statuses : vector<unique_ptr<Status>>
+    + move(fieldIO&, char, vector<pair<int,int>>) : moveResults
+    + interact(Robot&) : pair<int,int>
+    + push(int) : int
+    + applyDamage(int) : void
+    + applyStatus(unique_ptr<Status>) : void
+    + addAbility(unique_ptr<Ability>) : void
+    + useAbility(int, fieldIO&, ...) : pair<int,int>
+    + upgradeAbility(int) : int
+    + turnStart() : void
+    + turnEnd() : void
+    + canMove() const : bool
+    + canUseAbility() const : bool
+}
+
+class Player {
+    - inventory : vector<unique_ptr<Item>>
+    + isAlive() : bool
+    + addItem(unique_ptr<Item>) : void
+    + useItem(int) : void
+}
+
+class Entity {
+}
+
+Robot <|-- Player
+Robot <|-- Entity
+
+' ===================== ЛАБА 1: ПОЛЕ И КЛЕТКИ =====================
+class Cell {
+    - type : char
+    - passable : bool
+    - visited : bool
+    - factory : bool
+    - cellStatuses : vector<CellStatusRecipe>
+    + addCellStatus(const CellStatusRecipe&) : void
+    + popRandomCellStatus(CellStatusRecipe&) : bool
+    + hasCellStatuses() const : bool
+    + visit() : void
+    + factorify() : void
+}
+
+class CellStatusRecipe {
+    <<struct>>
+    + type : CellStatusType
+    + value : int
+    + duration : int
+}
+
+enum CellStatusType {
+    CS_SLOW
+    CS_OVERLOAD
+    CS_BURN
+    CS_SHIELD
+    CS_ITEM
+}
+
+Cell o-- "0..2" CellStatusRecipe
+CellStatusRecipe --> CellStatusType
+
+class fieldIO {
+    - field : vector<vector<Cell>>
+    - height : int
+    - width : int
+    - entities : map<char, vector<pair<int,int>>>
+    + retField() : vector<vector<Cell>>
+    + isCellStayable(pair<int,int>) : bool
+    + addCellStatus(pair<int,int>, const CellStatusRecipe&) : void
+    + popRandomCellStatus(pair<int,int>, CellStatusRecipe&) : bool
+    + visitCell(pair<int,int>) : void
+    + factorifyCell(pair<int,int>) : void
+}
+
+fieldIO o-- "h*w" Cell
+
+' ===================== ЛАБА 1: ФАБРИКА =====================
+class Factory {
+    - position : pair<int,int>
+    - steps : int
+    + spawn(fieldIO&, map<...,Entity>&, pair<int,int>, int) : void
+}
+
+' ===================== ЛАБА 1+2: КОНТРОЛЛЕР И GUI =====================
+class Game {
+    - steps : int
+    - guiType : int
+    - field : fieldIO
+    - player : Player
+    - robots : map<pair<int,int>, Entity>
+    - factories : map<pair<int,int>, Factory>
+    + gameCycle() : void
+    + movePlayer(string) : int
+    + moveRobot(pair<int,int>, char) : int
+    + getAllRobots() : vector<Robot*>
+    + getAllPoses() : vector<pair<int,int>>
+    + cleanUpDead(Robot&) : int
+    + generateCellStatuses() : void
+    + makeStatusFromRecipe(const CellStatusRecipe&, Robot&) : void
+    + applyCellStatusOnStep(pair<int,int>, Robot&) : void
+    + handleLevelUp() : void
+    + selectStartAbility() : void
+}
+
+class GUI {
+    + viewField(fieldIO&, pair<int,int>, int, map<...,Entity>&, int) : void
+    + viewInfo(const Player&) : void
+    + showMsg(int) : void
+    + input() : string
+    + getAbility(const Player&) : int
+    + getCoords() : pair<int,int>
+    + selectPwrUp(const Player&) : int
+    + showInventory(const Player&) : void
+    + getItemIndex(const Player&) : int
+}
+
+' ===================== СВЯЗИ ЛАБ.2 С ЛАБ.1 =====================
+Robot "1" *-- "*" Ability : unique_ptr
+Robot "1" *-- "*" Status : unique_ptr
+Player "1" *-- "*" Item : unique_ptr
+
+Game --> fieldIO : использует
+Game --> Player : владеет
+Game --> "0..*" Entity : владеет (map)
+Game --> "0..*" Factory : владеет (map)
+Game --> GUI : делегирует ввод/вывод
+GUI ..> fieldIO : читает поле
+GUI ..> Player : читает статы/инвентарь
+Factory ..> fieldIO : factorifyCell
+Factory ..> Entity : спавнит
+
+note right of Ability
+  Пустой интерфейс (контракт).
+  Состояние (радиус, урон, стоимость)
+  живёт в реализациях.
+end note
+
+note right of Status
+  Пустой интерфейс.
+  Стекание логики в absorb();
+  у всех есть absorbDamage(),
+  но реально вычитает только Shield.
+end note
+
+note bottom of CellStatusRecipe
+  В Cell лежит РЕЦЕПТ (POD),
+  а не живой Status: Cell копируется
+  (retField по значению), а Status
+  в unique_ptr — нет.
+end note
+
+@enduml

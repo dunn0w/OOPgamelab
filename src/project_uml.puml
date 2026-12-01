@@ -1,0 +1,149 @@
+@startuml
+skinparam classAttributeIconSize 0
+left to right direction
+
+title UML-диаграмма лабораторной работы
+
+class Cell {
+    - char type
+    - bool passable
+    - bool visited
+    - bool factory
+
+    + Cell(char type)
+
+    + info() : bool
+    + symbol() : char
+    + groundUp()
+    + visit()
+    + isVisited() : bool
+    + factorify()
+    + isFactory() : bool
+}
+
+class FieldIO {
+    - vector<Cell> field
+    - int height
+    - int width
+    - map entities
+
+    + FieldIO(const string& filename)
+    + FieldIO()
+
+    + showFull()
+    + findPlayerPos() : pair
+    + findEnemiesPos() : vector
+    + findTeammatesPos() : vector
+    + findFactoriesPos() : vector
+    + getCell(position) : char
+    + retField() : vector<Char>
+    + getHeight() : int
+    + getWidth() : int
+    + changeCells(start, destination)
+    + groundUpCell(position)
+    + visitCell(position)
+    + factorifyCell(position)
+    + isCellStayable(position) : bool
+}
+
+class MoveResults <<struct>> {
+    + pair newCoords
+    + pair entityCoords
+}
+
+class Robot {
+    - GUI* gui
+    - int health
+    - bool enemy
+    - int attack
+    - pair position
+    - int exp
+    - int expToLvlUp
+    - int energy
+    - int maxEnergy
+    - int fov
+
+    + Robot(position, enemy)
+    + Robot()
+
+    + setGui(GUI* guiptr)
+    + info()
+    + move(field, direction, allPoses) : MoveResults
+    + heal(attack) : int
+    + push(attack) : int
+    + expUp(val) : int
+    + isEnemy() : bool
+    + interact(entity) : int
+    + getCoords() : pair
+    + getHP() : int
+    + getFov() : int
+    + restoreEnergy()
+}
+
+class Player {
+    + Player(position, enemy)
+    + isAlive() : bool
+}
+
+class Entity {
+    + Entity(position, enemy)
+}
+
+class Factory {
+    - pair position
+    - int steps
+
+    + Factory(position, field, steps)
+    + spawn(field, robots, playerPos, step)
+}
+
+class GUI {
+    + GUI()
+
+    + viewField(field, playerPos, fov, robots)
+    + viewInfo(player)
+    + showMsg(code)
+    + input() : string
+}
+
+class Game {
+    - int steps
+    - GUI gui
+    - FieldIO field
+    - Player player
+    - map robots
+    - map factories
+
+    + Game(const string& filename)
+
+    + moveRobot(position, direction)
+    + showRobotsStats()
+    + getAllPoses() : vector
+    + movePlayer(directions)
+    + gameCycle()
+}
+
+FieldIO *-- Cell : содержит
+
+Robot +-- MoveResults
+Robot *-- GUI
+Robot ..> FieldIO : использует в move()
+Robot <|-- Player
+Robot <|-- Entity
+
+Game *-- FieldIO
+Game *-- Player
+Game *-- GUI
+Game *-- "0..*" Entity : robots
+Game *-- "0..*" Factory : factories
+
+Factory ..> Entity : создаёт
+Factory ..> FieldIO : использует
+
+GUI ..> FieldIO : рисует поле
+GUI ..> Player : показывает игрока
+GUI ..> Entity : рисует роботов
+
+Game ..> Robot : управляет через Player/Entity
+
+@enduml
