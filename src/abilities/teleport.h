@@ -1,0 +1,20 @@
+#ifndef TELEPORT_H
+#define TELEPORT_H
+
+#include "ability.h"
+#include <string>
+
+class Teleport : public Ability {
+private:
+    int energyCost;
+    int radius;
+public:
+    Teleport();
+    bool needsTarget() const override { return true; }
+    int use(Robot& user, fieldIO& field, const std::vector<std::pair<int, int>>& occupiedCells, std::pair<int, int> target, const std::vector<Robot*>& targets) override;
+    int getEnergyCost() const override;
+    std::string getName() const override;
+    int upgrade() override;
+};
+
+#endif
