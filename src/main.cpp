@@ -1,24 +1,7 @@
-#include "game.h"
-#include <iostream>
-#include <string>
-#include <exception>
+#include "application.h"
 
-int main(){
-    try {
-        std::string fieldFilename;
-        std::cout << "введите название поля (оставьте пустым для field.fld): ";
-        std::getline(std::cin, fieldFilename);
-        if (fieldFilename == ""){
-            fieldFilename = "field.fld";
-        }
-        Game session(fieldFilename);
-        session.gameCycle();
-    } catch (const char* msg) {
-        std::cerr << "Ошибка: " << msg << std::endl;
-        return 1;
-    } catch (const std::exception& e) {
-        std::cerr << "Ошибка: " << e.what() << std::endl;
-        return 1;
-    }
-    return 0;
+int main(int argc, char** argv) {
+	Application app;
+	if (argc > 1 && std::string(argv[1]) == "--custom") app.run<true>();
+	else app.run<false>();
 }

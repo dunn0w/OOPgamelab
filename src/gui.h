@@ -1,25 +1,26 @@
-#ifndef GUI_H
-#define GUI_H
-
-#include "player.h"
-#include "entity.h"
-
+#pragma once
+#include "session.h"
+#include "theme.h"
 
 class GUI {
-private:
+	Theme theme;
+	std::string keys;
+	void viewField(fieldIO& field, std::pair<int,int> playerPos, int fov,
+				   const std::map<std::pair<int,int>, Entity>& robots, int type);
+	void viewInfo(const Player& player);
+	void showMsg(int code);
+	void showInventory(const Player& player);
 public:
-    explicit GUI() = default;
-    void viewField(fieldIO& field, std::pair<int, int> playerPos, int fov, const std::map<std::pair<int, int>, Entity>& robots, int type = 0);
-    void viewInfo(const Player& player); 
-    void showMsg(int code);
-    std::string input();
-    std::pair<int, int> getCoords();
-    int getAbility(const Player& player);
-    int selectPwrUp();
-    void showInventory(const Player& player);
-    int getItemIndex(const Player& player);
-    ~GUI() = default;
+	explicit GUI(std::string bindings) : keys(std::move(bindings)) {}
+	template<bool Custom>
+	void setup() {
+		if constexpr (Custom) {
+			Theme custom;
+			if (custom.load()) theme = std::move(custom);
+			else message("Ошибка theme.cfg, используется стандартный вид");
+		}
+	}
+	void message(const std::string& text);
+	void feedback(const Session& game);
+	void show(Session* game);
 };
-
-
-#endif

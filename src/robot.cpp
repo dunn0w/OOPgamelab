@@ -108,7 +108,7 @@ int Robot::expUp(int val){
 }
 
 std::pair<int, int> Robot::interact(Robot& entity){
-    int r, eu;
+    int r, eu = 0;
     if (entity.enemy == this->enemy){
         if (this->energy < 2) {
             return {0, 0};
@@ -155,7 +155,7 @@ int Robot::getAttack() const{
     return this->getEffectiveAttack();
 }
 
-int Robot::getFov(){
+int Robot::getFov() const{
     return this->fov;
 }
 

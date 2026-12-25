@@ -16,7 +16,7 @@ Factory::Factory(std::pair<int, int> position, fieldIO& field, int steps){
     field.factorifyCell({position.first+1, position.second+1});
 }
 
-bool checkIsAvailable(fieldIO& field, std::map<std::pair<int, int>, Entity>& robots, std::pair<int, int> playerPos, std::pair<int, int> position){
+bool Factory::checkIsAvailable(fieldIO& field, std::map<std::pair<int, int>, Entity>& robots, std::pair<int, int> playerPos, std::pair<int, int> position){
     if (position.first < 0 || position.first >= field.getHeight()){
         return false;
     }
@@ -38,14 +38,12 @@ bool checkIsAvailable(fieldIO& field, std::map<std::pair<int, int>, Entity>& rob
 }
 
 
-void Factory::spawn(fieldIO& field, std::map<std::pair<int, int>, Entity>& robots, std::pair<int, int> playerPos, int step){
+void Factory::spawn(fieldIO& field, std::map<std::pair<int, int>, Entity>& robots, std::pair<int, int> playerPos, int step, int bonus){
     if (step%this->steps != 0){
         return;
     }
     int timings = 0;
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::uniform_int_distribution<int> distrib(1, 8);
+
     std::map<int, std::pair<int, int>> vars;
     vars[1] = {this->position.first-1, this->position.second};
     vars[2] = {this->position.first-1, this->position.second+1};
@@ -56,16 +54,17 @@ void Factory::spawn(fieldIO& field, std::map<std::pair<int, int>, Entity>& robot
     vars[7] = {this->position.first+1, this->position.second-1};
     vars[8] = {this->position.first, this->position.second-1};
 
-    int random_num = distrib(gen);
+    int random_num = 1 + std::rand() % 8;
     while (checkIsAvailable(field, robots, playerPos, vars[random_num]) == false){
         if (timings > 20){
             break;
         }
         timings++;
-        random_num = distrib(gen);
+        random_num = 1 + std::rand() % 8;
     }
     if (timings < 20){
         robots.emplace(vars[random_num], Entity(vars[random_num], 'E'));
+        robots.at(vars[random_num]).raiseRank(bonus);
     }
     return;
 }
