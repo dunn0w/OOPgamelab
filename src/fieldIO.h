@@ -14,7 +14,7 @@ private:
     int width;
     std::map<char, std::vector<std::pair<int, int>>> entities;
 public:
-    explicit fieldIO(std::istream& input);
+    explicit fieldIO(const std::string& filename);
     explicit fieldIO();
     std::pair<int, int> findPlayerPos();
     std::vector<std::pair<int, int>> findEnemiesPos();

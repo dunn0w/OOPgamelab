@@ -1,34 +1,39 @@
-#pragma once
-#include "session.h"
-#include <cstdlib>
+#ifndef GAME_H
+#define GAME_H
 
-template<class Levels>
-class Game final : public Session {
-	Levels levels;
-	void nextLevel() {
-		auto map = levels.create(level);
-		start(std::move(map), levels.bonus(level));
-	}
+#include "fieldIO.h"
+#include "entity.h"
+#include "player.h"
+#include "factory.h"
+#include "gui.h"
+#include <map>
+#include <vector>
+
+
+class Game {
+private:
+    int steps = 0;
+    int guiType = 0;
+    GUI gui;
+    fieldIO field;
+    Player player;
+    std::map<std::pair<int, int>, Entity> robots;
+    std::map<std::pair<int, int>, Factory> factories;
 public:
-	Game(unsigned seed, int difficulty, const std::vector<std::string>& maps)
-		: Session(seed, difficulty), levels(maps) {
-		nextLevel();
-	}
+    explicit Game(const std::string& filename);
+    int moveRobot(std::pair<int, int> position, char direction);
+    std::vector<std::pair<int, int>> getAllPoses();
+    std::vector<Robot*> getAllRobots();
+    int cleanUpDead(Robot& killa);
+    int movePlayer(std::string directions);
+    void selector();
+    void generateCellStatuses();
+    void makeStatusFromRecipe(const CellStatusRecipe& r, Robot& target);
+    void applyCellStatusOnStep(std::pair<int,int> pos, Robot& target);
 
-	// One iteration per command, shared by live play and save replay.
-	bool apply(const Command& command) override {
-		if (result != Playing) return false;
-		auto before = random;
-		std::srand(random());
-		if (!action(command)) { random = before; return false; }
-		if (!player.isAlive()) result = Lost;
-		else if (!choosing() && cleared()) {
-			if (levels.finished(level)) result = Won;
-			else {
-				++level;
-				nextLevel();
-			}
-		}
-		return true;
-	}
+    void gameCycle();
+    ~Game() = default;
 };
+
+
+#endif
