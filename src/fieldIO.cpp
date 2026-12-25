@@ -8,66 +8,38 @@
 #include <algorithm>
 #include "cell.h"
 
-fieldIO::fieldIO(const std::string& filename) {
-    std::ifstream input(filename);
-
-    this->entities['P'] = std::vector<std::pair<int, int>>{};
-    this->entities['E'] = std::vector<std::pair<int, int>>{};
-    this->entities['T'] = std::vector<std::pair<int, int>>{};
-    this->entities['F'] = std::vector<std::pair<int, int>>{};
-    if (!input.is_open()) {
-        throw("Не удалось открыть файл с полем");
-        return;
-    }
-
+fieldIO::fieldIO(std::istream& input) {
     std::string line;
-    int h = 0;
-    int height, width;
-    input >> width;
-    input >> height;
-    //std::cout << width << ' ' << height << std::endl;
-    std::getline(input, line);
-    std::getline(input, line);
-    while (std::getline(input, line)) {
-        //std::cout << line << std::endl;
-        
-        if (line == "-----"){
-            break;
-        }
-        if (h >= height) {
-            break;
-        }
-        h++;
-        std::vector<Cell> row;
-        for (long unsigned int i = 0; i < line.length(); i++){
-            if (i >= (long unsigned int)width){
-                break;
-            }
-            row.push_back(Cell(line[i]));
-        }
-        this->field.push_back(row);
+    if (!(input >> width >> height >> line) || line != "-----" ||
+        width < 1 || height < 1 || width > 100 || height > 100)
+        throw std::runtime_error("Неверный размер поля");
+    for (int i = 0; i < height; ++i) {
+        if (!(input >> line) || int(line.size()) != width ||
+            line.find_first_not_of(".#*") != std::string::npos)
+            throw std::runtime_error("Ошибка строки поля");
+        field.emplace_back();
+        for (char c : line) field.back().emplace_back(c);
     }
-    this->height = (int)this->field.size();
-    this->width = this->field.empty() ? 0 : (int)this->field[0].size();
-
-    while (std::getline(input, line)) {
-        if (line.empty()){
-            continue;
-        }
-        char type;
-        int x, y;
-        std::istringstream iss(line);
-        iss >> type >> x >> y;
-        if (type == 'F'){
-            if (x < width-1 && y < height-1){
-                this->entities[type].push_back(std::pair<int, int>{x, y});
+    if (!(input >> line) || line != "-----")
+        throw std::runtime_error("Нет разделителя поля");
+    std::vector<std::vector<bool>> occupied(height, std::vector<bool>(width));
+    char type;
+    int x, y;
+    while (input >> type) {
+        int size = type == 'F' ? 2 : 1;
+        if (!(input >> x >> y) || std::string("PETF").find(type) == std::string::npos ||
+            x < 0 || y < 0 || x > height-size || y > width-size)
+            throw std::runtime_error("Ошибка координат");
+        for (int i=x; i<x+size; ++i)
+            for (int j=y; j<y+size; ++j) {
+                if (occupied[i][j] || !field[i][j].info())
+                    throw std::runtime_error("Клетка занята");
+                occupied[i][j] = true;
             }
-        } else if (x < width && y < height){
-            this->entities[type].push_back(std::pair<int, int>{x, y});
-        }
+        entities[type].emplace_back(x,y);
     }
-
-    input.close();
+    if (entities['P'].size()!=1 || entities['E'].empty())
+        throw std::runtime_error("Нужны один игрок и хотя бы один враг");
 }
 
 fieldIO::fieldIO(){

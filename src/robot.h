@@ -20,7 +20,6 @@ private:
     int energy = 10;
     int maxEnergy = 10;
     int fov = 30;
-    bool isMovable = true;
     int attackBoost = 0;
     int attackBoostTurns = 0;
     std::vector<std::unique_ptr<Ability>> abilities;
@@ -52,8 +51,21 @@ public:
     int getEXP() const;
     int getEXPtoLvlUp() const;
     int getAttack() const;
-    int getFov();
+    int getFov() const;
     void restoreEnergy();
+    int rank() const { return 1 + (maxHealth - 100) / 10; }
+    void raiseRank(int count) {
+        while (count-- > 0) expUp(expToLvlUp);
+        restoreEnergy();
+    }
+    void startLevel(std::pair<int,int> pos, bool keepStatuses){
+        position = pos;
+        restoreEnergy();
+        if (!keepStatuses) {
+            statuses.clear();
+            attackBoost = attackBoostTurns = 0;
+        }
+    }
     int getEnergy() const;
     void spendEnergy(int val);
     void teleport(std::pair<int, int> target);

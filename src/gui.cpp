@@ -1,7 +1,6 @@
 #include "gui.h"
 #include <iostream>
-#include <thread>
-#include <chrono>
+
 #include <string>
 #include "fieldIO.h"
 #include "entity.h"
@@ -9,7 +8,7 @@
 
 
 void GUI::viewField(fieldIO& field, std::pair<int, int> playerPos, int fov, const std::map<std::pair<int, int>, Entity>& robots, int type){
-    std::this_thread::sleep_for(std::chrono::nanoseconds(1000000000));
+
     std::cout << std::endl;
     std::vector<std::vector<Cell>> ret = field.retField();
 
@@ -19,64 +18,31 @@ void GUI::viewField(fieldIO& field, std::pair<int, int> playerPos, int fov, cons
             field.visitCell({ix, jx});
         }
     }
-    for (long unsigned int i = 0; i < ret.size()+2; i++){
+    for (long unsigned int i = 0; i < ret[0].size()+2; i++){
         std::cout << '=';
     }
     std::cout << '\n';
     for (long unsigned int i = 0; i < ret.size(); i++){
         std::cout << '|';
         for (long unsigned int j = 0; j< ret[i].size(); j++){
-            bool shown = false;
-            if (playerPos.first+fov<=(int)i || playerPos.first-fov>=(int)i || playerPos.second+fov<=(int)j || playerPos.second-fov>=(int)j){
-                if (!ret[i][j].isVisited() || ret[i][j].info() == true){
+            std::pair<int,int> pos{i,j};
+            auto& cell = ret[i][j];
+            if (std::abs(playerPos.first-int(i))>=fov || std::abs(playerPos.second-int(j))>=fov) {
+                if (!cell.isVisited() || cell.info()) {
                     std::cout << ' ';
-                    shown = true;
+                    continue;
                 }
             }
-            if (std::pair<int, int>{i, j} == playerPos){
-                std::cout << 'P';
-                shown = true;
-            }
-            if (shown == false){
-                for (auto& pos : robots) {
-                    if (pos.second.getCoords() == std::pair<int, int>{i, j}){
-                        if (pos.second.isEnemy()){
-                            if (type == 1){
-                                std::cout << "\e[1;31mE\e[0m";
-                            } else {
-                                std::cout << "E";
-                            }
-                        } else {
-                            std::cout << 'T';
-                        }
-                        shown = true;
-                    }
-                }
-            }
-            if (shown == false){
-                if (type <= 1){
-                    std::cout << ret[i][j].symbol();
-                }
-                if (type == 2){
-                    if (ret[i][j].info() == false){
-                        std::cout << "\e[1;31m" << ret[i][j].symbol() << "\e[0m";
-                    } else {
-                        std::cout << ret[i][j].symbol();
-                    }
-                }
-                if (type == 3){
-                    if (ret[i][j].hasCellStatuses() == true){
-                        std::cout << "\e[1;31m" << ret[i][j].symbol() << "\e[0m";
-                    } else {
-                        std::cout << ret[i][j].symbol();
-                    }
-                }
-            }
+            auto robot = robots.find(pos);
+            if (pos == playerPos) std::cout << theme.draw(type,'P',false);
+            else if (robot != robots.end())
+                std::cout << theme.draw(type,robot->second.isEnemy() ? 'E' : 'T',false);
+            else std::cout << theme.draw(type,cell.symbol(),type==3 && cell.hasCellStatuses());
         }
         std::cout << '|';
         std::cout << std::endl;
     }
-    for (long unsigned int i = 0; i < ret.size()+2; i++){
+    for (long unsigned int i = 0; i < ret[0].size()+2; i++){
         std::cout << '=';
     }
     std::cout << '\n';
@@ -112,7 +78,7 @@ void GUI::showMsg(int code){
             std::cout << "HEALTH FILLED!!!\n";
             break;
         case 5:
-            std::cout << "YOU ARE KILLED!!!\nGAME OVER!!!";
+            std::cout << "YOU ARE KILLED!!!\nGAME OVER!!!\n";
             break;
         case 6:
             std::cout << "NO SUCH AN ABILITY!!!\n";
@@ -171,57 +137,6 @@ void GUI::showMsg(int code){
     }
 }
 
-std::string GUI::input(){
-    std::string commands = "NSWEaqmi";
-    std::string inp;
-    std::cout << "> ";
-    std::getline(std::cin, inp);
-    for (long unsigned int i = 0; i < inp.length(); i++){
-        bool norm = false;
-        for (long unsigned int j = 0; j < commands.length(); j++){
-            if (inp[i] == commands[j]){
-                norm = true;
-            }
-        }
-        if (norm == false){
-            std::cout << "NO SUCH A COMMAND, TRY AGAIN!\n> ";
-            inp = this->input();
-        }
-    }
-    return inp;
-}
-
-int GUI::getAbility(const Player& player){
-    std::cout << "abilities:\n";
-    for (int i = 0; i < player.getAbilityCount(); i++){
-        std::cout << "  " << (i + 1) << ": " << player.getAbilityName(i) << "\n";
-    }
-    int num = 0;
-    std::cout << "ability number: ";
-    std::cin >> num;
-    std::cin.ignore();
-    return num - 1;
-}
-
-std::pair<int, int> GUI::getCoords() {
-    std::pair<int, int> target = {-1, -1};
-    std::cout << "target (row column): ";
-    std::cin >> target.first >> target.second;
-    std::cin.ignore();
-    return target;
-}
-
-int GUI::selectPwrUp(){
-    std::cout << "abilities to power up:\n  1: Heal\n  2: Teleport\n  3: RoundPush\n  4: Shoot\n";
-    int r;
-    std::cout << "select: ";
-    std::cin >> r;
-    if (r <= 0 || r > 4)
-        std::cout << "unsupported\n";
-    std::cin.ignore();
-    return r;
-}
-
 void GUI::showInventory(const Player& player) {
     std::cout << "inventory:\n";
     for (int i = 0; i < player.getItemsCount(); i++) {
@@ -229,20 +144,40 @@ void GUI::showInventory(const Player& player) {
     }
 }
 
-int GUI::getItemIndex(const Player& player) {
-    if (player.getItemsCount() == 0) {
-        std::cout << "inventory is empty\n";
-        return -1;
-    }
+void GUI::message(const std::string& text) {
+    std::cout << text << '\n';
+}
 
-    int r = 0;
-    while (r <= 0 || r > player.getItemsCount()) {
-        std::cout << "item number: ";
-        std::cin >> r;
-        if (r <= 0 || r > player.getItemsCount()) {
-            std::cout << "unsupported\n";
-        }
+void GUI::show(Session* game) {
+    if (!game) {
+        std::cout << keys[Command::NewGame] << " режим сложность — новая игра, "
+                  << keys[Command::Load] << " — загрузить, " << keys[Command::Quit] << " — выход\n"
+                  << "Режим 1 — из файлов, 2 — три случайных, 3 — бесконечный\n"
+                  << "Сложность 0 — обычная, 1 — повышенная, 2 — высокая\n> ";
+        return;
     }
-    std::cin.ignore();
-    return r - 1;
+    const Player& p = game->hero();
+    std::cout << "Уровень " << game->number() << " | Ранг " << p.rank() << '\n';
+    if (game->rules() & Session::Single) message("Одна способность за ход");
+    if (game->rules() & Session::RandomStatus) message("Случайный статус каждый ход");
+    if (game->rules() & Session::Keep) message("Статусы сохраняются между уровнями");
+    if (game->rules() & Session::NoUpgrade) message("Улучшения запрещены");
+    viewField(game->board(), p.getCoords(), p.getFov(), game->units(), game->mode());
+    viewInfo(p);
+    for (int i=0; i<p.getAbilityCount(); ++i)
+        std::cout << i+1 << ") " << p.getAbilityName(i) << ' ';
+    std::cout << '\n';
+    showInventory(p);
+    if (game->choosing()) message("Выберите способность  1 Heal  2 Teleport  3 RoundPush  4 Shoot");
+    else std::cout << keys.substr(0,4) << " — ↑↓←→, " << keys[Command::Wait] << " — ждать, "
+                   << keys[Command::Ability] << " номер [строка столбец], "
+                   << keys[Command::Item] << " номер, " << keys[Command::View] << " — вид\n";
+    std::cout << keys[Command::Save] << " — сохранить, " << keys[Command::Load]
+              << " — загрузить, " << keys[Command::Menu] << " — меню\n> ";
+}
+
+void GUI::feedback(const Session& game) {
+    if (game.message()) showMsg(game.message());
+    if (game.state()==Session::Won) message("Победа!");
+    if (game.state()==Session::Lost) showMsg(5);
 }
